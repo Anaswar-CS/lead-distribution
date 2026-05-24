@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Service {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  leads     Lead[]
+  mandatoryAssignments MandatoryRule[]
+  allocationState AllocationState[]
+}
+
+model Provider {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  monthlyQuota  Int      @default(10)
+  leadsReceived Int      @default(0)
+  leadAssignments LeadAssignment[]
+  mandatoryRules MandatoryRule[]
+  allocationStates AllocationState[]
+}
+
+model Lead {
+  id          Int      @id @default(autoincrement())
+  name        String
+  phone       String
+  city        String
+  description String
+  serviceId   Int
+  service     Service  @relation(fields: [serviceId], references: [id])
+  createdAt   DateTime @default(now())
+  assignments LeadAssignment[]
+
+  @@unique([phone, serviceId])
+}
+
+model LeadAssignment {
+  id         Int      @id @default(autoincrement())
+  leadId     Int
+  providerId Int
+  lead       Lead     @relation(fields: [leadId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+  assignedAt DateTime @default(now())
+
+  @@unique([leadId, providerId])
+}
+
+model MandatoryRule {
+  id         Int      @id @default(autoincrement())
+  serviceId  Int
+  providerId Int
+  service    Service  @relation(fields: [serviceId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+
+  @@unique([serviceId, providerId])
+}
+
+model AllocationState {
+  id         Int      @id @default(autoincrement())
+  serviceId  Int
+  providerId Int
+  turnIndex  Int      @default(0)
+  service    Service  @relation(fields: [serviceId], references: [id])
+  provider   Provider @relation(fields: [providerId], references: [id])
+
+  @@unique([serviceId, providerId])
+}
+
+model WebhookEvent {
+  id          Int      @id @default(autoincrement())
+  eventId     String   @unique
+  processedAt DateTime @default(now())
+}
